@@ -1,0 +1,6 @@
+borough,cheapest_per_mile,cheapest_adjusted,per_mile_winner_adj_rank,n_zones,rank_agreement
+Bronx,City Island,City Island,1,42,0.9833076736082976
+Brooklyn,Coney Island,Coney Island,1,60,0.9872186718532928
+Manhattan,Inwood,Inwood,1,66,0.9726124621647011
+Queens,Bellerose,Breezy Point/Fort Tilden/Riis Beach,4,64,0.9875915750915749
+Staten Island,Charleston/Tottenville,Charleston/Tottenville,1,18,0.954592363261094

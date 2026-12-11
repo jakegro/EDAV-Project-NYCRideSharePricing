@@ -568,7 +568,75 @@ ggplot(hour_borough, aes(x = pickup_hour, y = day_type, fill = fare_per_mile)) +
 
 ggsave("figures/12_hour_heatmap.png", width = 10, height = 9, dpi = 300)
 
+# ============================================
+# 14. DISTANCE-ADJUSTED PRICE (robustness check)
+# ============================================
+#
+# Why: fare per mile favors long trips, because the fixed base fare is
+# spread over more miles. So we fit average fare against average miles across
+# all zones. Each zone's residual = how much more (+) or less (-) it
+# charges than expected for its typical trip length.
 
+fare_model <- lm(avg_fare ~ avg_miles, data = zone_miles)
+summary(fare_model)   # slope = $ per extra mile; R-squared = share of fare explained by distance
+
+zone_adj <- zone_miles |>
+  mutate(
+    expected_fare = predict(fare_model),
+    fare_resid    = avg_fare - expected_fare
+  ) |>
+  group_by(borough) |>
+  mutate(
+    rank_fpm   = rank(fare_per_mile, ties.method = "first"),  # 1 = cheapest per mile
+    rank_resid = rank(fare_resid,    ties.method = "first")   # 1 = cheapest after adjusting
+  ) |>
+  ungroup()
+
+# Does the cheapest zone in each borough change after adjusting?
+cheapest_compare <- zone_adj |>
+  group_by(borough) |>
+  summarise(
+    cheapest_per_mile        = zone_label[rank_fpm == 1],
+    cheapest_adjusted        = zone_label[rank_resid == 1],
+    per_mile_winner_adj_rank = rank_resid[rank_fpm == 1],
+    n_zones                  = n(),
+    rank_agreement           = cor(rank_fpm, rank_resid, method = "spearman"),
+    .groups = "drop"
+  )
+
+print(cheapest_compare)
+write_csv(cheapest_compare, "figures/cheapest_distance_adjusted.csv")
+
+# Plot: the 5 cheapest zones per borough after adjusting for distance.
+# Green = also in that borough's 5 cheapest by fare per mile (figure 10).
+zone_adj |>
+  filter(rank_resid <= 5) |>
+  mutate(
+    also_cheap = if_else(rank_fpm <= 5,
+                         "Also top 5 by fare per mile",
+                         "New after adjusting")
+  ) |>
+  ggplot(aes(x = fare_resid, y = fct_reorder(zone_label, fare_resid, .desc = TRUE))) +
+  geom_vline(xintercept = 0, color = "grey60", linetype = "dashed") +
+  geom_point(aes(color = also_cheap), size = 3) +
+  facet_wrap(~borough, scales = "free_y", ncol = 2) +
+  scale_x_continuous(labels = label_dollar()) +
+  scale_color_manual(values = c(
+    "Also top 5 by fare per mile" = "#1b9e77",
+    "New after adjusting"         = "#7570b3"
+  )) +
+  labs(
+    title = "Cheapest Pickup Zones After Adjusting for Trip Length",
+    subtitle = paste("Average fare minus expected fare for that trip distance |", period_label),
+    x = "Fare vs. expected for trip length (negative = cheaper)",
+    y = NULL,
+    color = NULL
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(legend.position = "top",
+        panel.grid.major.y = element_line(linetype = "dotted"))
+
+ggsave("figures/13_cheapest_distance_adjusted.png", width = 12, height = 10, dpi = 300)
 
 # ============================================
 # FINAL OUTPUT
