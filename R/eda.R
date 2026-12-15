@@ -555,8 +555,8 @@ hour_borough <- recent |>
 ggplot(hour_borough, aes(x = pickup_hour, y = day_type, fill = fare_per_mile)) +
   geom_tile(color = "white") +
   facet_wrap(~borough, ncol = 1) +
-  scale_fill_distiller(palette = "YlOrRd", direction = 1, labels = label_dollar(),
-                       name = "Fare per mile") +
+  scale_fill_viridis_b(option = "magma", direction = -1, n.breaks = 8,
+                       labels = label_dollar(), name = "Fare per mile") +
   scale_x_continuous(breaks = seq(0, 23, 3)) +
   labs(
     title = "Rideshare Price per Mile by Hour",
@@ -564,7 +564,16 @@ ggplot(hour_borough, aes(x = pickup_hour, y = day_type, fill = fare_per_mile)) +
     x = "Pickup hour",
     y = NULL
   ) +
-  theme_minimal(base_size = 11)
+  guides(fill = guide_coloursteps(
+    barheight = unit(12, "cm"),
+    barwidth  = unit(0.8, "cm"),
+    show.limits = TRUE
+  )) +
+  theme_minimal(base_size = 14) +
+  theme(
+    legend.title = element_text(size = 14, face = "bold"),
+    legend.text  = element_text(size = 12)
+  )
 
 ggsave("figures/12_hour_heatmap.png", width = 10, height = 9, dpi = 300)
 
