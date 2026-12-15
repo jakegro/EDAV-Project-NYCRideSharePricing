@@ -568,6 +568,13 @@ ggplot(hour_borough, aes(x = pickup_hour, y = day_type, fill = fare_per_mile)) +
 
 ggsave("figures/12_hour_heatmap.png", width = 10, height = 9, dpi = 300)
 
+recent |>
+  filter(borough == "Manhattan", pickup_zone %in% zone_miles$pickup_zone) |>
+  group_by(day_type, pickup_hour) |>
+  summarise(fpm = sum(total_fare) / sum(total_miles), .groups = "drop") |>
+  filter((day_type == "Weekday" & pickup_hour == 17) |
+           (day_type == "Weekend" & pickup_hour == 7))
+
 # ============================================
 # 14. DISTANCE-ADJUSTED PRICE (robustness check)
 # ============================================
@@ -722,6 +729,26 @@ ggplot(alluvial_data,
 
 ggsave("figures/14_alluvial_borough_time_price.png",
        width = 13, height = 8, dpi = 300, bg = "white")
+
+# ============================================
+# 16. CHEAPEST AND PRICIEST ZONE PER BOROUGH (fare per mile)
+# ============================================
+
+borough_extremes <- zone_miles |>
+  group_by(borough) |>
+  summarise(
+    cheapest_zone   = zone_label[which.min(fare_per_mile)],
+    cheapest_fpm    = round(min(fare_per_mile), 2),
+    priciest_zone   = zone_label[which.max(fare_per_mile)],
+    priciest_fpm    = round(max(fare_per_mile), 2),
+    gap_ratio       = round(max(fare_per_mile) / min(fare_per_mile), 1),
+    n_zones         = n(),
+    .groups = "drop"
+  ) |>
+  arrange(desc(gap_ratio))
+
+print(borough_extremes)
+write_csv(borough_extremes, "figures/borough_cheapest_priciest.csv")
 
 # ============================================
 # FINAL OUTPUT
