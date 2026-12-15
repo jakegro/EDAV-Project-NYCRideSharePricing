@@ -571,7 +571,6 @@ ggsave("figures/12_hour_heatmap.png", width = 10, height = 9, dpi = 300)
 # ============================================
 # 14. DISTANCE-ADJUSTED PRICE (robustness check)
 # ============================================
-#
 # Why: fare per mile favors long trips, because the fixed base fare is
 # spread over more miles. So we fit average fare against average miles across
 # all zones. Each zone's residual = how much more (+) or less (-) it
@@ -625,18 +624,104 @@ zone_adj |>
     "Also top 5 by fare per mile" = "#1b9e77",
     "New after adjusting"         = "#7570b3"
   )) +
-  labs(
-    title = "Cheapest Pickup Zones After Adjusting for Trip Length",
-    subtitle = paste("Average fare minus expected fare for that trip distance |", period_label),
-    x = "Fare vs. expected for trip length (negative = cheaper)",
-    y = NULL,
-    color = NULL
+  labs(title = "Cheapest Pickup Zones After Adjusting for Trip Length",
+       subtitle = paste("Average fare minus expected fare for that trip distance |", period_label),
+       x = "Fare vs. expected for trip length (negative = cheaper)",
+       y = NULL,
+       color = NULL
   ) +
   theme_minimal(base_size = 11) +
   theme(legend.position = "top",
         panel.grid.major.y = element_line(linetype = "dotted"))
 
 ggsave("figures/13_cheapest_distance_adjusted.png", width = 12, height = 10, dpi = 300)
+
+# ============================================
+# 15. ALLUVIAL: WHERE AND WHEN TRIPS HAPPEN, AND WHAT THEY COST
+# ============================================
+
+# Axes: borough -> weekday/weekend -> time of day -> price tier.
+# Flow width = number of trips. Flow color = price tier.
+
+library(ggalluvial)
+
+# 24 hours is too many strata for an alluvial plot, so group them
+time_levels <- c("Overnight\n12-5am", "Morning rush\n6-9am", "Midday\n10am-3pm",
+                 "Evening rush\n4-7pm", "Night\n8-11pm")
+
+# One row = zone x time of day x day type (same zones as the rest of the analysis)
+trip_cells <- recent |>
+  filter(pickup_zone %in% zone_miles$pickup_zone) |>
+  mutate(time_of_day = cut(pickup_hour,
+                           breaks = c(-1, 5, 9, 15, 19, 23),
+                           labels = time_levels)) |>
+  group_by(borough, pickup_zone, time_of_day, day_type) |>
+  summarise(
+    total_trips = sum(total_trips),
+    total_fare  = sum(total_fare),
+    total_miles = sum(total_miles),
+    .groups = "drop"
+  ) |>
+  mutate(fare_per_mile = total_fare / total_miles)
+
+# Price tiers = thirds of all TRIPS (trip-weighted), so each tier holds ~1/3 of rides
+tier_cuts <- trip_cells |>
+  arrange(fare_per_mile) |>
+  mutate(cum_share = cumsum(total_trips) / sum(total_trips))
+
+cut_low  <- tier_cuts$fare_per_mile[which(tier_cuts$cum_share >= 1/3)[1]]
+cut_high <- tier_cuts$fare_per_mile[which(tier_cuts$cum_share >= 2/3)[1]]
+cat("Price tier cutoffs: $", round(cut_low, 2), "and $", round(cut_high, 2), "per mile\n")
+
+alluvial_data <- trip_cells |>
+  mutate(
+    price_tier = case_when(
+      fare_per_mile <  cut_low  ~ "Cheapest third",
+      fare_per_mile <  cut_high ~ "Middle third",
+      TRUE                      ~ "Priciest third"
+    ),
+    price_tier = factor(price_tier,
+                        levels = c("Priciest third", "Middle third", "Cheapest third")),
+    borough = factor(borough, levels = boroughs)
+  ) |>
+  count(borough, day_type, time_of_day, price_tier, wt = total_trips, name = "trips")
+
+# Check: share of each borough's trips in each price tier
+alluvial_data |>
+  group_by(borough, price_tier) |>
+  summarise(trips = sum(trips), .groups = "drop_last") |>
+  mutate(share = round(trips / sum(trips), 2)) |>
+  print(n = Inf)
+
+ggplot(alluvial_data,
+       aes(axis1 = borough, axis2 = day_type, axis3 = time_of_day, axis4 = price_tier,
+           y = trips / 1e6)) +
+  geom_alluvium(aes(fill = price_tier), alpha = 0.75, width = 1/5) +
+  geom_stratum(width = 1/5, fill = "grey96", color = "grey40") +
+  geom_text(stat = "stratum", aes(label = after_stat(stratum)), size = 3, lineheight = 0.9) +
+  scale_x_discrete(limits = c("Borough", "Day type", "Time of day", "Price tier"),
+                   expand = c(0.08, 0.08)) +
+  scale_fill_manual(values = c(
+    "Priciest third" = "#C2410C",
+"Middle third"   = "#B8B2A7",
+"Cheapest third" = "#0F766E"
+)) +
+  labs(
+    title = "Where and When Rideshare Trips Happen, and What They Cost",
+    subtitle = sprintf(
+      "Flow width = trips | Price tier = fare per mile, split into thirds of all trips (cutoffs $%.2f and $%.2f) | %s",
+      cut_low, cut_high, period_label
+    ),
+    x = NULL,
+    y = "Trips (millions)",
+    fill = "Price tier"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "top",
+        panel.grid = element_blank())
+
+ggsave("figures/14_alluvial_borough_time_price.png",
+       width = 13, height = 8, dpi = 300, bg = "white")
 
 # ============================================
 # FINAL OUTPUT
