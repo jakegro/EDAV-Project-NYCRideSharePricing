@@ -92,6 +92,7 @@ All tables are made by R/eda.R. The section number is the comment header in the 
 | File | eda.R section | Description | 
 | cheapest_per_borough.csv | 11 | Cheapest zone in each borough, with fare per mile, average fare and average miles | 
 | cheapest_distance_adjusted.csv | 14 | Cheapest zone per borough by fare per mile vs. after adjusting for trip length, with the Spearman rank agreement | 
+| borough_cheapest_priciest | 16 | Cheapest and priciest neighborhood per borough by fair per mile after adjusting for trip length |
 
 LIMITATIONS: 
 - Fare per mile favors long trips, because the fixed base fare is spread over more miles. Section 14 of eda.R checks this

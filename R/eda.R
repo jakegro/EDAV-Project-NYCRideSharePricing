@@ -743,20 +743,16 @@ ggsave("figures/14_alluvial_borough_time_price.png",
 # 16. CHEAPEST AND PRICIEST ZONE PER BOROUGH (fare per mile)
 # ============================================
 
-borough_extremes <- zone_miles |>
+borough_extremes_adj <- zone_adj |>
   group_by(borough) |>
   summarise(
-    cheapest_zone   = zone_label[which.min(fare_per_mile)],
-    cheapest_fpm    = round(min(fare_per_mile), 2),
-    priciest_zone   = zone_label[which.max(fare_per_mile)],
-    priciest_fpm    = round(max(fare_per_mile), 2),
-    gap_ratio       = round(max(fare_per_mile) / min(fare_per_mile), 1),
-    n_zones         = n(),
+    cheapest_adj = zone_label[which.min(fare_resid)],
+    cheapest_resid = round(min(fare_resid), 2),
+    priciest_adj = zone_label[which.max(fare_resid)],
+    priciest_resid = round(max(fare_resid), 2),
     .groups = "drop"
-  ) |>
-  arrange(desc(gap_ratio))
-
-print(borough_extremes)
+  )
+print(borough_extremes_adj)
 write_csv(borough_extremes, "figures/borough_cheapest_priciest.csv")
 
 # ============================================
