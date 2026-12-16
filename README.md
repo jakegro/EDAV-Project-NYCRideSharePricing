@@ -43,6 +43,7 @@ DATA CLEANING:
 REPOSITORY STRUCTURE: 
 ├── EDAV-Project-NYCRideSharePricing.Rproj   RStudio project; open this first
 ├── README.md
+├── Pradhan_Grossman_EDAV_Final_Report.pdf  Findings report
 ├── R/
 │   ├── build_rideshare_with_miles.R   Step 1: download, clean and summarize TLC trips
 │   ├── clean_data.R                   Step 2: clean and join zones, shapes and demand
