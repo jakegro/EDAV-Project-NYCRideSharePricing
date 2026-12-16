@@ -646,11 +646,12 @@ zone_adj |>
        y = NULL,
        color = NULL
   ) +
-  theme_minimal(base_size = 11) +
+  theme_minimal(base_size = 18) +
   theme(legend.position = "top",
-        panel.grid.major.y = element_line(linetype = "dotted"))
+        panel.grid.major.y = element_line(linetype = "dotted"),
+        plot.title.position = "plot")
 
-ggsave("figures/13_cheapest_distance_adjusted.png", width = 12, height = 10, dpi = 300)
+ggsave("figures/13_cheapest_distance_adjusted.png", width = 11, height = 11, dpi = 300, bg = "white")
 
 # ============================================
 # 15. ALLUVIAL: WHERE AND WHEN TRIPS HAPPEN, AND WHAT THEY COST
